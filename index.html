@@ -45,6 +45,9 @@ td.t span{display:inline-block;min-width:1.5em;border:2px solid var(--teal);bord
 .mini td{height:auto;max-height:none;font-size:14px;line-height:1.5}
 .mini td.t span{border-width:1.5px;min-width:1.3em;line-height:1.2}
 .foot{display:flex;align-items:center;gap:6px;justify-content:center;color:#777;font-size:12px;padding:8px 0 20px}
+.prt{margin:12px 12px 0;padding:10px 12px;border:1px solid #cfd8d8;border-radius:12px;text-align:center}
+.prt .pt{font-size:13px;color:var(--gray);margin-bottom:8px}
+.btn{display:inline-block;margin:0 4px;padding:9px 14px;border:1px solid var(--teal);border-radius:10px;color:var(--teal);text-decoration:none;font-size:15px}
 .rfw{text-align:center;padding:0 0 26px}
 .rfw button{font-size:14px;padding:8px 18px}
 .dot{width:9px;height:9px;border-radius:50%;background:#3bb54a}
@@ -59,6 +62,7 @@ body.cloud .mhead .m i,body.cloud .mini .n i{font-family:-apple-system,"Hiragino
   <button id="bm" class="on">月</button><button id="by">年間</button>
 </div>
 <div id="main"></div>
+<div class="prt"><div class="pt">印刷する(PDFを開いて、共有ボタンから「プリント」)</div><a id="pa" class="btn" target="_blank">年間 A4縦</a><a id="ph" class="btn" target="_blank">半年ずつ A4横</a></div>
 <div class="legend"><span class="r">赤い日</span> = 休日 / 黒い日 = 稼働日 / 青緑の丸 = 今日</div>
 <div class="foot"><span class="dot" id="dot"></span><span id="stat">読み込み中…</span></div>
 <div class="rfw"><button id="rf">更新</button></div>
@@ -106,6 +110,7 @@ function render(){
     h+='</div>';
   }
   $('main').innerHTML=h;
+  $('pa').href='calendar-'+Y+'.pdf'; $('ph').href='calendar-'+Y+'-half.pdf';
   if(view==='month'){$('pv').onclick=function(){go(-1)};$('nx').onclick=function(){go(1)}}
   else{Array.prototype.forEach.call(document.querySelectorAll('.mini'),function(b){b.onclick=function(){M=+b.getAttribute('data-m');view='month';render()}})}
 }
