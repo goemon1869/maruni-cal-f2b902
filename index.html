@@ -47,6 +47,8 @@ td.t span{display:inline-block;min-width:1.5em;border:2px solid var(--teal);bord
 .foot{display:flex;align-items:center;gap:6px;justify-content:center;color:#777;font-size:12px;padding:8px 0 20px}
 .prt{margin:12px 12px 0;padding:10px 12px;border:1px solid #cfd8d8;border-radius:12px;text-align:center}
 .prt .pt{font-size:13px;color:var(--gray);margin-bottom:8px}
+.pn{font-size:12px;color:var(--gray);margin-top:8px;line-height:1.6}
+.pn b{color:#333}
 .pm{color:#c0392b;font-size:13px;margin-top:8px;min-height:1px}
 .pl{font-size:12px;color:var(--gray);margin-top:8px;line-height:1.6}
 .pl a{color:var(--teal)}
@@ -65,9 +67,11 @@ body.cloud .mhead .m i,body.cloud .mini .n i{font-family:-apple-system,"Hiragino
   <button id="bm" class="on">月</button><button id="by">年間</button>
 </div>
 <div id="main"></div>
-<div class="prt"><div class="pt">印刷する(ボタンを押すと共有の画面が出ます。「プリント」を選びます)<br><b>プリントの画面の「オプション」で、用紙サイズが「A4」になっているか確認してください</b></div><a id="pa" class="btn" target="_blank">年間 A4縦</a><a id="ph" class="btn" target="_blank">半年ずつ A4横</a>
+<div class="prt"><div class="pt">印刷する</div>
+<a id="pa" class="btn">年間 A4縦</a><a id="ph" class="btn">半年ずつ A4横</a><a id="pw" class="btn">年間 A4横</a>
+<div class="pn">iPhone: 共有の画面が出るので「プリント」を選びます。<br>Android: 印刷の画面が開くので「印刷する」を押します。<br><b>用紙サイズは「A4」を選んでください</b></div>
 <div id="pmsg" class="pm"></div>
-<div class="pl">共有の画面が出ないとき: <a id="pa2" target="_blank">PDFを開く(年間)</a> / <a id="ph2" target="_blank">(半年ずつ)</a><br>(PDFの画面から戻るときは、画面の左端から右へなぞります)</div></div>
+<div class="pl">うまくいかないとき: <a id="pp">印刷の画面を開く</a><br>PDF: <a id="pa2" target="_blank">年間縦</a> / <a id="ph2" target="_blank">半年ずつ</a> / <a id="pw2" target="_blank">年間横</a></div></div>
 <div class="legend"><span class="r">赤い日</span> = 休日 / 黒い日 = 稼働日 / 青緑の丸 = 今日</div>
 <div class="foot"><span class="dot" id="dot"></span><span id="stat">読み込み中…</span></div>
 <div class="rfw"><button id="rf">更新</button></div>
@@ -115,7 +119,7 @@ function render(){
     h+='</div>';
   }
   $('main').innerHTML=h;
-  $('pa').href='calendar-'+Y+'.pdf'; $('ph').href='calendar-'+Y+'-half.pdf'; $('pa2').href=$('pa').href; $('ph2').href=$('ph').href; prefetch();
+  setPrint();
   if(view==='month'){$('pv').onclick=function(){go(-1)};$('nx').onclick=function(){go(1)}}
   else{Array.prototype.forEach.call(document.querySelectorAll('.mini'),function(b){b.onclick=function(){M=+b.getAttribute('data-m');view='month';render()}})}
 }
@@ -147,26 +151,34 @@ $('ysel').onchange=function(){Y=this.value;userY=true;M=startMonth(Y);render()};
 $('bm').onclick=function(){view='month';render()};
 $('by').onclick=function(){view='year';render()};
 
-var PF={};
-function prefetch(){      // 先にPDFを取り寄せておく(ボタンを押した瞬間に共有を出すため。iPhoneは押した直後でないと共有を出せない)
-  if(!window.File||!Y)return;
-  ['pa','ph'].forEach(function(id){
-    var a=$(id), k=id+Y; if(!a||PF[k])return;
+var PF={}, PN={pa:'maruni-calendar.pdf',ph:'maruni-calendar-half.pdf',pw:'maruni-calendar-wide.pdf'};
+function setPrint(){
+  var u='print.html?y='+Y;
+  $('pa').href=u+'&m=year'; $('ph').href=u+'&m=half'; $('pw').href=u+'&m=wide'; $('pp').href=u+'&m=year';
+  $('pa2').href='calendar-'+Y+'.pdf'; $('ph2').href='calendar-'+Y+'-half.pdf'; $('pw2').href='calendar-'+Y+'-wide.pdf';
+  prefetch();
+}
+function prefetch(){      // iPhone用: 先にPDFを取り寄せておく(ボタンを押した直後でないと共有の画面を出せないため)
+  if(!window.File||!Y||/Android/i.test(navigator.userAgent))return;
+  ['pa','ph','pw'].forEach(function(id){
+    var k=id+Y, a=$(id+'2'); if(!a||PF[k])return;
     fetch(a.href).then(function(r){return r.ok?r.blob():null}).then(function(b){
-      if(b)PF[k]=new File([b],(id==='ph'?'maruni-calendar-half.pdf':'maruni-calendar.pdf'),{type:'application/pdf'});
+      if(b)PF[k]=new File([b],PN[id],{type:'application/pdf'});
     }).catch(function(){});
   });
 }
 function pmsg(t){var m=$('pmsg');if(m)m.textContent=t||''}
 function sharePdf(ev){
-  var a=ev.currentTarget; ev.preventDefault(); pmsg('');
-  if(!(navigator.share&&navigator.canShare)){pmsg('この端末では、ここから共有できません。下の「PDFを開く」を使ってください。');return}
+  var a=ev.currentTarget; pmsg('');
+  // Android・共有が使えない端末は、そのまま「印刷の画面」(リンク)へ進む
+  if(/Android/i.test(navigator.userAgent)||!(navigator.share&&navigator.canShare&&window.File))return;
+  ev.preventDefault();
   var f=PF[a.id+Y];
   if(!f){pmsg('準備中です。2〜3秒待って、もう一度押してください。');prefetch();return}
-  if(!navigator.canShare({files:[f]})){pmsg('この端末では、ここから共有できません。下の「PDFを開く」を使ってください。');return}
-  navigator.share({files:[f]}).catch(function(e){if(!e||e.name!=='AbortError')pmsg('共有の画面を出せませんでした。もう一度押すか、下の「PDFを開く」を使ってください。')});
+  if(!navigator.canShare({files:[f]})){location.href=a.href;return}
+  navigator.share({files:[f]}).catch(function(e){if(!e||e.name!=='AbortError')pmsg('共有の画面を出せませんでした。下の「印刷の画面を開く」をタップしてください。')});
 }
-$('pa').onclick=sharePdf; $('ph').onclick=sharePdf;
+['pa','ph','pw'].forEach(function(id){$(id).onclick=sharePdf});
 var sx=null;
 document.addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
 document.addEventListener('touchend',function(e){
