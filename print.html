@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マルニ カレンダー(印刷)</title>
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+
+:root{--ink:#171717;--red:#d71021;--gray:#6e6e6e;--teal:#008080;--line:#404040;--num:"Tw Cen MT Condensed Extra Bold","Tw Cen MT Condensed","Avenir Next Condensed","Arial Narrow",sans-serif;--numw:700}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e9eded;color:var(--ink);font-family:-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #cfd8d8;padding:8px 10px 8px;
+ padding-top:max(8px,env(safe-area-inset-top))}
+.bar .r1,.bar .r2{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar .r2{margin-top:6px}
+button,select,.lk{font:inherit;font-size:15px;border:1px solid #bbb;background:#fff;border-radius:10px;padding:7px 12px;color:var(--ink);text-decoration:none;cursor:pointer}
+button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+button.go{background:var(--teal);color:#fff;border-color:var(--teal);font-size:17px;padding:9px 20px;font-weight:bold}
+.sp{flex:1}
+.hint{font-size:12.5px;color:#444;padding:6px 12px;line-height:1.6;background:#fff}
+.hint b{color:#b00020}
+#holder{margin:10px auto}
+#wrap{transform-origin:0 0}
+.page{position:relative;background:#fff;margin:0 0 14px;box-shadow:0 1px 6px rgba(0,0,0,.25);overflow:hidden;break-after:page;page-break-after:always}
+.page:last-child{break-after:auto;page-break-after:auto}
+.ttl{position:absolute;left:0;right:0;text-align:center;line-height:1}
+.ttl span{display:inline-block;color:var(--teal);font-family:Helvetica,Arial,sans-serif;font-style:italic;font-weight:bold;border-bottom:1px solid var(--teal);padding-bottom:1.5pt}
+.blk{position:absolute}
+.lab{color:var(--gray);font-family:var(--num);font-weight:var(--numw);white-space:nowrap}
+.lab i{font-style:normal;font-family:"MS Gothic","Hiragino Sans","Yu Gothic UI",sans-serif;margin-left:1pt}
+.wkr{display:flex;border:solid var(--line);border-bottom-width:0;color:var(--gray);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+.wkr b{font-weight:normal;text-align:center;display:block;border-right:solid #808080}
+.wkr b:last-child{border-right:0}
+.dg{display:grid;border:solid var(--line);border-right-width:0;border-top-width:1px}
+.dg>div{border:solid var(--line);border-width:0 .5pt .5pt 0;display:flex;align-items:center;justify-content:center;
+ font-family:var(--num);font-weight:var(--numw);line-height:1;color:var(--ink)}
+.dg>div.h{color:var(--red)}
+.msg{padding:30px;text-align:center;color:#555}
+@media print{
+ html,body{background:#fff}
+ .bar,.hint,.msg{display:none!important}
+ #holder{margin:0;width:auto!important;height:auto!important}
+ #wrap{transform:none!important;width:auto!important}
+ .page{margin:0;box-shadow:none}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><style id="pgstyle"></style></head><body class="cloud">
+<div class="bar">
+  <div class="r1"><a class="lk" href="index.html">← 戻る</a><span class="sp"></span><select id="ysel"></select><button id="pb" class="go">印刷する</button></div>
+  <div class="r2"><button id="m_year">年間 A4縦</button><button id="m_half">半年ずつ A4横</button><button id="m_wide">年間 A4横</button><span class="sp"></span><button id="sb" style="display:none">PDFを共有</button><a class="lk" id="pdf" target="_blank">PDFを開く</a></div>
+</div>
+<div class="hint">「印刷する」を押すと、印刷の画面が出ます。<b>用紙サイズは「A4」を選んでください。</b>(下は、印刷されるイメージです)</div>
+<div id="holder"><div id="wrap"><div class="msg">読み込み中…</div></div></div>
+<script>
+var WK='日月火水木金土', S=null, Y=null, mode='year';
+function $(i){return document.getElementById(i)}
+function pad(n){return (n<10?'0':'')+n}
+function key(y,m,d){return y+'-'+pad(m)+'-'+pad(d)}
+function seq(a,b){var r=[];for(var i=a;i<=b;i++)r.push(i);return r}
+var HW=841.89;
+var L={
+ year:{W:595.28,H:841.89,cw:25.5,hh:13,rh:27.53,fd:21.1,fm:15.2,ft:11.65,fw:8,ts:15,tb:30,lw:.45,pdf:'',size:'210mm 297mm',
+   pos:function(i){return [18+190.45*(i%3),51.8+197.97*Math.floor(i/3)]},pages:[seq(1,12)]},
+ half:{W:HW,H:595.28,cw:36,hh:18.35,rh:36,fd:29.8,fm:21.46,ft:16.45,fw:11.3,ts:18,tb:37,lw:.6,pdf:'-half',size:'297mm 210mm',
+   pos:function(i){return [(HW-(252*3+32))/2+268*(i%3),70+(18.35+216+28)*Math.floor(i/3)]},pages:[seq(1,6),seq(7,12)]},
+ wide:{W:HW,H:595.28,cw:27.1,hh:13.82,rh:23.3,fd:17.85,fm:12.86,ft:9.86,fw:7,ts:15,tb:36,lw:.45,pdf:'-wide',size:'297mm 210mm',
+   pos:function(i){return [(HW-(189.7*4+42))/2+203.7*(i%4),66+(13.82+139.8+24)*Math.floor(i/4)]},pages:[seq(1,12)]}
+};
+function block(g,m,x,hy,hs){
+  var lab=g.fm+2, n=new Date(Y,m,0).getDate(), c0=new Date(Y,m-1,1).getDay(), lw=g.lw+'pt';
+  var h='<div class="blk" style="left:'+x.toFixed(2)+'pt;top:'+(hy-lab).toFixed(2)+'pt;width:'+(g.cw*7+g.lw)+'pt">';
+  h+='<div class="lab" style="height:'+lab+'pt;line-height:'+lab+'pt;font-size:'+g.fm+'pt">'+m+'<i style="font-size:'+g.ft+'pt">月</i></div>';
+  h+='<div class="wkr" style="height:'+g.hh+'pt;font-size:'+g.fw+'pt;border-width:'+lw+';border-bottom-width:0">';
+  WK.split('').forEach(function(w,k){h+='<b style="width:'+g.cw+'pt;line-height:'+(g.hh-g.lw)+'pt;border-right-width:'+(k<6?'.35pt':'0')+'">'+w+'</b>'});
+  h+='</div><div class="dg" style="grid-template-columns:repeat(7,'+g.cw+'pt);grid-auto-rows:'+g.rh+'pt;font-size:'+g.fd+'pt;border-width:'+lw+';border-right-width:0">';
+  for(var i=0;i<42;i++){
+    var d=i-c0+1;
+    if(d<1||d>n){h+='<div style="border-width:0 '+lw+' '+lw+' 0"></div>';continue}
+    h+='<div'+(hs.has(key(Y,m,d))?' class="h"':'')+' style="border-width:0 '+lw+' '+lw+' 0">'+d+'</div>';
+  }
+  return h+'</div></div>';
+}
+function render(){
+  if(!S||!S.years[Y]){return}
+  var g=L[mode], hs=new Set(S.years[Y].holidays), t=S.years[Y].title||'', html='';
+  g.pages.forEach(function(ms){
+    html+='<div class="page" style="width:'+g.W+'pt;height:'+g.H+'pt"><div class="ttl" style="top:'+(g.tb-g.ts)+'pt;font-size:'+g.ts+'pt"><span>'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span></div>';
+    ms.forEach(function(m,i){var p=g.pos(i);html+=block(g,m,p[0],p[1],hs)});
+    html+='</div>';
+  });
+  $('wrap').innerHTML=html;
+  ['year','half','wide'].forEach(function(k){$('m_'+k).className=(k===mode?'on':'')});
+  $('pgstyle').textContent='@page{size:'+g.size+';margin:0}';
+  var pdf='calendar-'+Y+g.pdf+'.pdf'; $('pdf').href=pdf; prefetch(pdf);
+  var ys=Object.keys(S.years); $('ysel').innerHTML=ys.map(function(y){return '<option value="'+y+'"'+(String(y)===String(Y)?' selected':'')+'>'+y+'年</option>'}).join('');
+  $('ysel').style.display=ys.length>1?'':'none';
+  fit();
+}
+function fit(){
+  var g=L[mode], pw=g.W*96/72, s=Math.min(1,(document.documentElement.clientWidth-16)/pw), w=$('wrap'), hd=$('holder');
+  w.style.width=pw+'px'; w.style.transform='scale('+s+')'; hd.style.width=(pw*s)+'px'; hd.style.height=(w.offsetHeight*s)+'px';
+}
+window.addEventListener('resize',fit);
+var PFILE={};
+function prefetch(url){
+  if(!window.File||!navigator.share||/Android/i.test(navigator.userAgent)||PFILE[url])return;
+  fetch(url).then(function(r){return r.ok?r.blob():null}).then(function(b){if(b)PFILE[url]=new File([b],'maruni-calendar.pdf',{type:'application/pdf'});$('sb').style.display=PFILE[url]&&navigator.canShare&&navigator.canShare({files:[PFILE[url]]})?'':'none'}).catch(function(){});
+}
+function setMode(k){mode=k;try{history.replaceState(null,'','?y='+Y+'&m='+k)}catch(e){}render()}
+$('m_year').onclick=function(){setMode('year')};$('m_half').onclick=function(){setMode('half')};$('m_wide').onclick=function(){setMode('wide')};
+$('ysel').onchange=function(){Y=this.value;try{history.replaceState(null,'','?y='+Y+'&m='+mode)}catch(e){}render()};
+$('pb').onclick=function(){render();window.print()};
+$('sb').onclick=function(){var f=PFILE[$('pdf').getAttribute('href')];if(f&&navigator.share)navigator.share({files:[f]}).catch(function(){})};
+(function(){
+  var q={};location.search.replace(/^\?/,'').split('&').forEach(function(p){var a=p.split('=');if(a[0])q[a[0]]=decodeURIComponent(a[1]||'')});
+  if(L[q.m])mode=q.m;
+  fetch('state.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    S=j; Y=(q.y&&S.years[q.y])?q.y:String(j.current||Object.keys(S.years)[0]); render();
+  }).catch(function(){$('wrap').innerHTML='<div class="msg">つながりません(ネットの状態を確認してください)</div>'});
+})();
+</script></body></html>
