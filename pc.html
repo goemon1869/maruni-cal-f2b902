@@ -4,6 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>マルニ カレンダー(パソコン用)</title>
 <link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#008080">
 <style>
 
 :root{--ink:#171717;--red:#d71021;--gray:#6e6e6e;--teal:#008080;--line:#404040;
@@ -52,13 +54,22 @@ footer .r{color:var(--red);font-weight:bold}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3bb54a;margin-right:5px}
 .dot.off{background:#d33}
 a{color:var(--teal)}
-#fl{display:none;position:fixed;top:6px;right:8px;z-index:9;gap:6px;opacity:.6;transition:opacity .2s}
-#fl:hover,#fl:focus-within{opacity:1}
-body.focus{padding:6px 8px}
+#fl{display:none;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:2px 0 6px;z-index:9;transition:opacity .2s}
+body.focus{padding:6px 10px}
 body.focus header .hl,body.focus header .hr,body.focus footer{display:none}
+body.focus header{padding-bottom:2px;min-height:0}
+body.focus .title{flex:1 1 100%;text-align:center}
 body.focus #fl{display:flex}
-body.focus header{padding-bottom:2px;min-height:36px;padding-right:var(--flw,0px)}
-body.focus .title{text-align:center}
+body.focus .mcnt,body.focus .mh .c{display:none}
+body.compact{padding:2px 3px}
+body.compact header{padding:0 var(--flw,0px);padding-bottom:1px}
+body.compact .title span{font-size:calc(var(--fs)*.92)}
+body.compact #fl{position:fixed;top:2px;right:3px;padding:0;opacity:.55}
+body.compact #fl:hover,body.compact #fl:focus-within{opacity:1}
+body.compact #fl select,body.compact #fl .vb{display:none}
+body.compact #fx{font-size:10px;padding:1px 6px;border-radius:6px;line-height:1.3}
+body.compact .mnav{gap:.6em;padding:0}
+body.compact .mnav button{padding:0 .6em}
 @media (max-height:520px){footer .pdfl,footer .spl,footer>span:first-child{display:none}}
 @media print{
  @page{size:A4 landscape;margin:8mm}
@@ -66,12 +77,12 @@ body.focus .title{text-align:center}
  body{height:190mm;overflow:visible;padding:0}
 }
 </style></head><body class="cloud">
-<div id="fl" class="noprint"><select id="fy"></select><div class="vb"><button id="fby">年間</button><button id="fbm">月</button></div><button id="fx">元に戻す</button></div>
 <header>
   <div class="hl noprint"><select id="ysel"></select><div class="vb"><button id="by" class="on">年間</button><button id="bm">月</button></div></div>
   <div class="title"><span id="title">&nbsp;</span></div>
   <div class="hr noprint"><div class="sum" id="sum"></div><button id="fo">カレンダーのみ</button><button id="fs">全画面</button><button id="pr">印刷</button></div>
 </header>
+<div id="fl" class="noprint"><select id="fy"></select><div class="vb"><button id="fby">年間</button><button id="fbm">月</button></div><button id="fx">元に戻す</button></div>
 <main id="main"></main>
 <footer>
   <span><span class="r">赤い日</span> = 休日 / 黒い日 = 稼働日 / 青緑の丸 = 今日</span>
@@ -101,6 +112,11 @@ function monthTable(y,m,hs){
   return h+'</div>';
 }
 function startMonth(y){return (T.getFullYear()===+y)?T.getMonth()+1:1}
+function compactNow(){return innerWidth<640||innerHeight<470}
+function updateCompact(){var f=document.body.classList.contains('focus');document.body.classList.toggle('compact',f&&compactNow());return f&&compactNow()}
+function effView(){return updateCompact()?'month':view}
+var lastEv=null;
+function refresh(){if(effView()!==lastEv)render();else fit()}
 function go(d){
   M+=d;
   var py=String(+Y-1), ny=String(+Y+1);
@@ -110,20 +126,21 @@ function go(d){
 }
 function render(){
   if(!S||!S.years[Y])return;
+  var ev=effView(); lastEv=ev;
   var ys=Object.keys(S.years), sel=$('ysel');
   sel.innerHTML=ys.map(function(y){return '<option value="'+y+'"'+(String(y)===String(Y)?' selected':'')+'>'+y+'年</option>'}).join('');
   sel.style.display=ys.length>1?'':'none';
   $('fy').innerHTML=sel.innerHTML; $('fy').style.display=ys.length>1?'':'none';
   $('title').textContent=S.years[Y].title||'';
-  ['by','fby'].forEach(function(i){$(i).className=view==='year'?'on':''}); ['bm','fbm'].forEach(function(i){$(i).className=view==='month'?'on':''});
+  ['by','fby'].forEach(function(i){$(i).className=ev==='year'?'on':''}); ['bm','fbm'].forEach(function(i){$(i).className=ev==='month'?'on':''});
   var hs=new Set(S.years[Y].holidays), per=[], tw=0, th=0;
   for(var m=1;m<=12;m++){
     var n=dim(Y,m), hh=0; for(var d=1;d<=n;d++) if(hs.has(key(Y,m,d))) hh++;
     per[m]=[n-hh,hh]; tw+=n-hh; th+=hh;
   }
   var main=$('main'), h='';
-  main.className=view==='month'?'single':'';
-  if(view==='year'){
+  main.className=ev==='month'?'single':'';
+  if(ev==='year'){
     for(var m=1;m<=12;m++) h+='<div class="mon" data-m="'+m+'"><div class="mh"><span class="n">'+m+'<i>月</i></span><span class="c">稼働 '+per[m][0]+'日 / 休日 '+per[m][1]+'日</span></div>'+monthTable(Y,m,hs)+'</div>';
     main.innerHTML=h;
   } else {
@@ -140,25 +157,29 @@ function render(){
 function fit(){
   if(!S)return;
   var root=document.documentElement.style;
-  root.setProperty('--flw',document.body.classList.contains('focus')?($('fl').offsetWidth+16)+'px':'0px');
+  root.setProperty('--flw',document.body.classList.contains('compact')?($('fl').offsetWidth+8)+'px':'0px');
   var main=$('main'), aw=main.clientWidth, ah=main.clientHeight;
   var base=Math.max(10,Math.min(16,Math.min(aw/60,ah/36)));
   root.setProperty('--fs',Math.max(12,base+3)+'px'); root.setProperty('--fc',Math.max(9,base-2)+'px');
-  if(view==='year'){
+  if(effView()==='year'){
     var colW=(aw-3*12)/4, rowH=(ah-2*8)/3, mhH=Math.max(14,base*2), cellW=colW/7, cellH=(rowH-mhH-base*1.6)/6.4;
     var u=Math.max(3,Math.min(cellW,cellH));
     main.classList.toggle('narrow',colW<165);      // 窓がとても小さいときは、月ごとの日数の表示を省く
     root.setProperty('--fd',(u*0.78).toFixed(1)+'px'); root.setProperty('--fm',Math.max(9,u*1.0).toFixed(1)+'px'); root.setProperty('--fw',Math.max(4,u*0.36).toFixed(1)+'px');
   } else {
     var nav=main.querySelector('.mnav'), cnt=main.querySelector('.mcnt'), big=main.querySelector('.big'); if(!big)return;
+    var cp=document.body.classList.contains('compact');
     for(var k=0;k<3;k++){      // 文字の大きさで上の部分の高さが変わるので、数回やり直して、ぴったり収める
-      var avH=main.clientHeight-nav.offsetHeight-cnt.offsetHeight-8, ratio=1.12, w=Math.max(120,Math.min(main.clientWidth-2,avH*ratio)), cw=w/7;
-      big.style.width=w+'px'; big.style.height=(w/ratio)+'px';
-      root.setProperty('--fd',Math.max(8,cw*0.56).toFixed(1)+'px'); root.setProperty('--fw',Math.max(8,cw*0.2).toFixed(1)+'px'); root.setProperty('--fm',Math.max(14,Math.min(cw*0.5,44)).toFixed(1)+'px');
+      var avH=main.clientHeight-nav.offsetHeight-(cnt.offsetHeight||0)-4, w, h;
+      if(cp){h=Math.max(60,avH); w=Math.max(120,Math.min(main.clientWidth,h*3)); h=Math.min(h,w/0.95)}
+      else{w=Math.max(120,Math.min(main.clientWidth-2,(avH-4)*1.12)); h=w/1.12}
+      var cw=w/7, ch=h/6.6;
+      big.style.width=w+'px'; big.style.height=h+'px';
+      root.setProperty('--fd',Math.max(8,Math.min(cw*0.56,ch*0.72)).toFixed(1)+'px'); root.setProperty('--fw',Math.max(7,Math.min(cw*0.2,ch*0.5)).toFixed(1)+'px'); root.setProperty('--fm',Math.max(12,Math.min(cw*0.5,ch*1.1,44)).toFixed(1)+'px');
     }
   }
 }
-window.addEventListener('resize',fit);
+window.addEventListener('resize',refresh);
 function poll(){
   fetch('state.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     var first=!S, prevCur=S?String(S.current):null; S=j;
@@ -172,23 +193,24 @@ function poll(){
 function isFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 var fsMode=false;      // true: 全画面(ブラウザの上のバーも隠す) / false: 窓のまま「カレンダーのみ」
 function remember(v){try{localStorage.setItem('maruni_focus',v?'1':'0')}catch(e){}}
-function enterOnly(){fsMode=false;document.body.classList.add('focus');remember(true);setTimeout(fit,50)}
+function enterOnly(){fsMode=false;document.body.classList.add('focus');remember(true);setTimeout(refresh,50)}
 function enterFocus(){
   var el=document.documentElement, f=el.requestFullscreen||el.webkitRequestFullscreen;
   fsMode=true; document.body.classList.add('focus'); remember(false);
   if(f){try{var r=f.call(el);if(r&&r.catch)r.catch(function(){})}catch(e){}}
-  setTimeout(fit,50);
+  setTimeout(refresh,50);
 }
 function exitFocus(){
   fsMode=false; remember(false);
   if(isFS()){var x=document.exitFullscreen||document.webkitExitFullscreen;try{x.call(document)}catch(e){}}
-  document.body.classList.remove('focus'); setTimeout(fit,50);
+  document.body.classList.remove('focus'); setTimeout(refresh,50);
 }
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){document.addEventListener(ev,function(){
-  if(!isFS()&&fsMode){fsMode=false;document.body.classList.remove('focus')} setTimeout(fit,50);
+  if(!isFS()&&fsMode){fsMode=false;document.body.classList.remove('focus')} setTimeout(refresh,50);
 })});
 $('fo').onclick=enterOnly; $('fs').onclick=enterFocus; $('fx').onclick=exitFocus;
 try{if(localStorage.getItem('maruni_focus')==='1')document.body.classList.add('focus')}catch(e){}
+try{if(/[?&]only=1/.test(location.search)||(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches)))document.body.classList.add('focus')}catch(e){}
 $('ysel').onchange=$('fy').onchange=function(){Y=this.value;userY=true;M=startMonth(Y);render()};
 function setView(v){view=v;render()}
 $('by').onclick=$('fby').onclick=function(){setView('year')}; $('bm').onclick=$('fbm').onclick=function(){setView('month')};
