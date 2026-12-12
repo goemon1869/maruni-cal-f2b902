@@ -30,6 +30,7 @@ main:not(.single) .mon{cursor:pointer}
 .mh{display:flex;align-items:baseline;gap:.4em;flex:0 0 auto;padding-bottom:1px}
 .mh .n{color:var(--gray);font-family:var(--num);font-weight:var(--numw);font-size:var(--fm);line-height:1}
 .mh .n i{font:normal .62em "MS Gothic","Hiragino Sans",sans-serif;margin-left:1px}
+.narrow .mh .c{display:none}
 .mh .c{margin-left:auto;font-size:var(--fc);color:var(--gray);white-space:nowrap}
 .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(0,1fr));flex:1 1 auto;min-height:0;border-left:1px solid var(--line);border-top:1px solid var(--line)}
 .g>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden}
@@ -56,7 +57,8 @@ a{color:var(--teal)}
 body.focus{padding:6px 8px}
 body.focus header .hl,body.focus header .hr,body.focus footer{display:none}
 body.focus #fl{display:flex}
-body.focus header{padding-bottom:2px}
+body.focus header{padding-bottom:2px;min-height:36px;padding-right:var(--flw,0px)}
+body.focus .title{text-align:center}
 @media (max-height:520px){footer .pdfl,footer .spl,footer>span:first-child{display:none}}
 @media print{
  @page{size:A4 landscape;margin:8mm}
@@ -64,11 +66,11 @@ body.focus header{padding-bottom:2px}
  body{height:190mm;overflow:visible;padding:0}
 }
 </style></head><body class="cloud">
-<div id="fl" class="noprint"><div class="vb"><button id="fby">年間</button><button id="fbm">月</button></div><button id="fx">閉じる</button></div>
+<div id="fl" class="noprint"><select id="fy"></select><div class="vb"><button id="fby">年間</button><button id="fbm">月</button></div><button id="fx">元に戻す</button></div>
 <header>
   <div class="hl noprint"><select id="ysel"></select><div class="vb"><button id="by" class="on">年間</button><button id="bm">月</button></div></div>
   <div class="title"><span id="title">&nbsp;</span></div>
-  <div class="hr noprint"><div class="sum" id="sum"></div><button id="fs">全画面</button><button id="pr">印刷</button></div>
+  <div class="hr noprint"><div class="sum" id="sum"></div><button id="fo">カレンダーのみ</button><button id="fs">全画面</button><button id="pr">印刷</button></div>
 </header>
 <main id="main"></main>
 <footer>
@@ -111,6 +113,7 @@ function render(){
   var ys=Object.keys(S.years), sel=$('ysel');
   sel.innerHTML=ys.map(function(y){return '<option value="'+y+'"'+(String(y)===String(Y)?' selected':'')+'>'+y+'年</option>'}).join('');
   sel.style.display=ys.length>1?'':'none';
+  $('fy').innerHTML=sel.innerHTML; $('fy').style.display=ys.length>1?'':'none';
   $('title').textContent=S.years[Y].title||'';
   ['by','fby'].forEach(function(i){$(i).className=view==='year'?'on':''}); ['bm','fbm'].forEach(function(i){$(i).className=view==='month'?'on':''});
   var hs=new Set(S.years[Y].holidays), per=[], tw=0, th=0;
@@ -136,18 +139,23 @@ function render(){
 }
 function fit(){
   if(!S)return;
-  var root=document.documentElement.style, main=$('main'), aw=main.clientWidth, ah=main.clientHeight;
+  var root=document.documentElement.style;
+  root.setProperty('--flw',document.body.classList.contains('focus')?($('fl').offsetWidth+16)+'px':'0px');
+  var main=$('main'), aw=main.clientWidth, ah=main.clientHeight;
   var base=Math.max(10,Math.min(16,Math.min(aw/60,ah/36)));
   root.setProperty('--fs',Math.max(12,base+3)+'px'); root.setProperty('--fc',Math.max(9,base-2)+'px');
   if(view==='year'){
     var colW=(aw-3*12)/4, rowH=(ah-2*8)/3, mhH=Math.max(14,base*2), cellW=colW/7, cellH=(rowH-mhH-base*1.6)/6.4;
-    var u=Math.max(6,Math.min(cellW,cellH));
-    root.setProperty('--fd',(u*0.78).toFixed(1)+'px'); root.setProperty('--fm',(u*1.0).toFixed(1)+'px'); root.setProperty('--fw',Math.max(7,u*0.36).toFixed(1)+'px');
+    var u=Math.max(3,Math.min(cellW,cellH));
+    main.classList.toggle('narrow',colW<165);      // 窓がとても小さいときは、月ごとの日数の表示を省く
+    root.setProperty('--fd',(u*0.78).toFixed(1)+'px'); root.setProperty('--fm',Math.max(9,u*1.0).toFixed(1)+'px'); root.setProperty('--fw',Math.max(4,u*0.36).toFixed(1)+'px');
   } else {
     var nav=main.querySelector('.mnav'), cnt=main.querySelector('.mcnt'), big=main.querySelector('.big'); if(!big)return;
-    var avH=ah-nav.offsetHeight-cnt.offsetHeight-6, ratio=1.12, w=Math.max(120,Math.min(aw,avH*ratio)), cw=w/7;
-    big.style.width=w+'px'; big.style.height=(w/ratio)+'px';
-    root.setProperty('--fd',Math.max(8,cw*0.56).toFixed(1)+'px'); root.setProperty('--fw',Math.max(8,cw*0.2).toFixed(1)+'px'); root.setProperty('--fm',Math.max(14,Math.min(cw*0.5,44)).toFixed(1)+'px');
+    for(var k=0;k<3;k++){      // 文字の大きさで上の部分の高さが変わるので、数回やり直して、ぴったり収める
+      var avH=main.clientHeight-nav.offsetHeight-cnt.offsetHeight-8, ratio=1.12, w=Math.max(120,Math.min(main.clientWidth-2,avH*ratio)), cw=w/7;
+      big.style.width=w+'px'; big.style.height=(w/ratio)+'px';
+      root.setProperty('--fd',Math.max(8,cw*0.56).toFixed(1)+'px'); root.setProperty('--fw',Math.max(8,cw*0.2).toFixed(1)+'px'); root.setProperty('--fm',Math.max(14,Math.min(cw*0.5,44)).toFixed(1)+'px');
+    }
   }
 }
 window.addEventListener('resize',fit);
@@ -162,28 +170,37 @@ function poll(){
   }).catch(function(){ $('dot').className='dot off'; $('stat').textContent='つながりません(ネットの状態を確認してください)' });
 }
 function isFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+var fsMode=false;      // true: 全画面(ブラウザの上のバーも隠す) / false: 窓のまま「カレンダーのみ」
+function remember(v){try{localStorage.setItem('maruni_focus',v?'1':'0')}catch(e){}}
+function enterOnly(){fsMode=false;document.body.classList.add('focus');remember(true);setTimeout(fit,50)}
 function enterFocus(){
   var el=document.documentElement, f=el.requestFullscreen||el.webkitRequestFullscreen;
-  document.body.classList.add('focus');
+  fsMode=true; document.body.classList.add('focus'); remember(false);
   if(f){try{var r=f.call(el);if(r&&r.catch)r.catch(function(){})}catch(e){}}
   setTimeout(fit,50);
 }
 function exitFocus(){
+  fsMode=false; remember(false);
   if(isFS()){var x=document.exitFullscreen||document.webkitExitFullscreen;try{x.call(document)}catch(e){}}
   document.body.classList.remove('focus'); setTimeout(fit,50);
 }
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){document.addEventListener(ev,function(){
-  if(!isFS())document.body.classList.remove('focus'); setTimeout(fit,50);
+  if(!isFS()&&fsMode){fsMode=false;document.body.classList.remove('focus')} setTimeout(fit,50);
 })});
-$('fs').onclick=enterFocus; $('fx').onclick=exitFocus;
-$('ysel').onchange=function(){Y=this.value;userY=true;M=startMonth(Y);render()};
+$('fo').onclick=enterOnly; $('fs').onclick=enterFocus; $('fx').onclick=exitFocus;
+try{if(localStorage.getItem('maruni_focus')==='1')document.body.classList.add('focus')}catch(e){}
+$('ysel').onchange=$('fy').onchange=function(){Y=this.value;userY=true;M=startMonth(Y);render()};
 function setView(v){view=v;render()}
 $('by').onclick=$('fby').onclick=function(){setView('year')}; $('bm').onclick=$('fbm').onclick=function(){setView('month')};
 $('main').addEventListener('click',function(e){var m=e.target.closest&&e.target.closest('.mon');if(view==='year'&&m&&m.getAttribute('data-m')){M=+m.getAttribute('data-m');setView('month')}});
 document.addEventListener('keydown',function(e){
-  if(!S)return;
-  if(view==='month'){if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1);else if(e.key==='Escape'){setView('year')}}
-  if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='SELECT'){document.body.classList.contains('focus')?exitFocus():enterFocus()}
+  if(!S||e.ctrlKey||e.metaKey||e.altKey)return;
+  var inSel=e.target.tagName==='SELECT', foc=document.body.classList.contains('focus');
+  if(view==='month'&&!inSel){if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1)}
+  if(e.key==='Escape'){if(view==='month')setView('year');else if(foc&&!fsMode)exitFocus()}
+  if(inSel)return;
+  if(e.key==='f'||e.key==='F'){foc?exitFocus():enterFocus()}
+  if(e.key==='c'||e.key==='C'){foc?exitFocus():enterOnly()}
 });
 $('rf').onclick=function(){$('stat').textContent='確認しています…';poll()};
 $('pr').onclick=function(){window.print()};
