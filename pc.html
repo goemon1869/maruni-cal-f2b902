@@ -80,7 +80,7 @@ body.compact .mnav button{padding:0 .6em}
 <header>
   <div class="hl noprint"><select id="ysel"></select><div class="vb"><button id="by" class="on">年間</button><button id="bm">月</button></div></div>
   <div class="title"><span id="title">&nbsp;</span></div>
-  <div class="hr noprint"><div class="sum" id="sum"></div><button id="fo">カレンダーのみ</button><button id="fs">全画面</button><button id="pr">印刷</button></div>
+  <div class="hr noprint"><div class="sum" id="sum"></div><button id="sw" style="display:none">小窓</button><button id="fo">カレンダーのみ</button><button id="fs">全画面</button><button id="pr">印刷</button></div>
 </header>
 <div id="fl" class="noprint"><select id="fy"></select><div class="vb"><button id="fby">年間</button><button id="fbm">月</button></div><button id="fx">元に戻す</button></div>
 <main id="main"></main>
@@ -94,7 +94,8 @@ body.compact .mnav button{padding:0 .6em}
 </footer>
 <script>
 var WK='日月火水木金土', S=null, Y=null, userY=false, view='year', M=1;
-function $(i){return document.getElementById(i)}
+var DOC=document, WIN=window, smallWin=null, holder=[];
+function $(i){return DOC.getElementById(i)}
 function pad(n){return (n<10?'0':'')+n}
 function key(y,m,d){return y+'-'+pad(m)+'-'+pad(d)}
 function dim(y,m){return new Date(y,m,0).getDate()}
@@ -112,8 +113,8 @@ function monthTable(y,m,hs){
   return h+'</div>';
 }
 function startMonth(y){return (T.getFullYear()===+y)?T.getMonth()+1:1}
-function compactNow(){return innerWidth<640||innerHeight<470}
-function updateCompact(){var f=document.body.classList.contains('focus');document.body.classList.toggle('compact',f&&compactNow());return f&&compactNow()}
+function compactNow(){return WIN.innerWidth<640||WIN.innerHeight<470}
+function updateCompact(){var f=DOC.body.classList.contains('focus');DOC.body.classList.toggle('compact',f&&compactNow());return f&&compactNow()}
 function effView(){return updateCompact()?'month':view}
 var lastEv=null;
 function refresh(){if(effView()!==lastEv)render();else fit()}
@@ -156,8 +157,8 @@ function render(){
 }
 function fit(){
   if(!S)return;
-  var root=document.documentElement.style;
-  root.setProperty('--flw',document.body.classList.contains('compact')?($('fl').offsetWidth+8)+'px':'0px');
+  var root=DOC.documentElement.style;
+  root.setProperty('--flw',DOC.body.classList.contains('compact')?($('fl').offsetWidth+8)+'px':'0px');
   var main=$('main'), aw=main.clientWidth, ah=main.clientHeight;
   var base=Math.max(10,Math.min(16,Math.min(aw/60,ah/36)));
   root.setProperty('--fs',Math.max(12,base+3)+'px'); root.setProperty('--fc',Math.max(9,base-2)+'px');
@@ -168,10 +169,10 @@ function fit(){
     root.setProperty('--fd',(u*0.78).toFixed(1)+'px'); root.setProperty('--fm',Math.max(9,u*1.0).toFixed(1)+'px'); root.setProperty('--fw',Math.max(4,u*0.36).toFixed(1)+'px');
   } else {
     var nav=main.querySelector('.mnav'), cnt=main.querySelector('.mcnt'), big=main.querySelector('.big'); if(!big)return;
-    var cp=document.body.classList.contains('compact');
+    var cp=DOC.body.classList.contains('compact');
     for(var k=0;k<3;k++){      // 文字の大きさで上の部分の高さが変わるので、数回やり直して、ぴったり収める
       var avH=main.clientHeight-nav.offsetHeight-(cnt.offsetHeight||0)-4, w, h;
-      if(cp){h=Math.max(60,avH); w=Math.max(120,Math.min(main.clientWidth,h*3)); h=Math.min(h,w/0.95)}
+      if(cp){h=Math.max(60,avH); w=Math.max(120,Math.min(main.clientWidth,h*5)); h=Math.min(h,w/0.95)}
       else{w=Math.max(120,Math.min(main.clientWidth-2,(avH-4)*1.12)); h=w/1.12}
       var cw=w/7, ch=h/6.6;
       big.style.width=w+'px'; big.style.height=h+'px';
@@ -193,37 +194,67 @@ function poll(){
 function isFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 var fsMode=false;      // true: 全画面(ブラウザの上のバーも隠す) / false: 窓のまま「カレンダーのみ」
 function remember(v){try{localStorage.setItem('maruni_focus',v?'1':'0')}catch(e){}}
-function enterOnly(){fsMode=false;document.body.classList.add('focus');remember(true);setTimeout(refresh,50)}
+function enterOnly(){fsMode=false;DOC.body.classList.add('focus');remember(true);setTimeout(refresh,50)}
 function enterFocus(){
   var el=document.documentElement, f=el.requestFullscreen||el.webkitRequestFullscreen;
-  fsMode=true; document.body.classList.add('focus'); remember(false);
+  fsMode=true; DOC.body.classList.add('focus'); remember(false);
   if(f){try{var r=f.call(el);if(r&&r.catch)r.catch(function(){})}catch(e){}}
   setTimeout(refresh,50);
 }
 function exitFocus(){
+  if(smallWin){try{smallWin.close()}catch(e){}return}
   fsMode=false; remember(false);
   if(isFS()){var x=document.exitFullscreen||document.webkitExitFullscreen;try{x.call(document)}catch(e){}}
-  document.body.classList.remove('focus'); setTimeout(refresh,50);
+  DOC.body.classList.remove('focus'); setTimeout(refresh,50);
 }
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){document.addEventListener(ev,function(){
-  if(!isFS()&&fsMode){fsMode=false;document.body.classList.remove('focus')} setTimeout(refresh,50);
+  if(!isFS()&&fsMode){fsMode=false;DOC.body.classList.remove('focus')} setTimeout(refresh,50);
 })});
 $('fo').onclick=enterOnly; $('fs').onclick=enterFocus; $('fx').onclick=exitFocus;
-try{if(localStorage.getItem('maruni_focus')==='1')document.body.classList.add('focus')}catch(e){}
-try{if(/[?&]only=1/.test(location.search)||(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches)))document.body.classList.add('focus')}catch(e){}
+try{if(localStorage.getItem('maruni_focus')==='1')DOC.body.classList.add('focus')}catch(e){}
+try{if(/[?&]only=1/.test(location.search)||(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches)))DOC.body.classList.add('focus')}catch(e){}
 $('ysel').onchange=$('fy').onchange=function(){Y=this.value;userY=true;M=startMonth(Y);render()};
 function setView(v){view=v;render()}
 $('by').onclick=$('fby').onclick=function(){setView('year')}; $('bm').onclick=$('fbm').onclick=function(){setView('month')};
 $('main').addEventListener('click',function(e){var m=e.target.closest&&e.target.closest('.mon');if(view==='year'&&m&&m.getAttribute('data-m')){M=+m.getAttribute('data-m');setView('month')}});
-document.addEventListener('keydown',function(e){
+function onKey(e){
   if(!S||e.ctrlKey||e.metaKey||e.altKey)return;
-  var inSel=e.target.tagName==='SELECT', foc=document.body.classList.contains('focus');
+  var inSel=e.target.tagName==='SELECT', foc=DOC.body.classList.contains('focus');
   if(view==='month'&&!inSel){if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1)}
   if(e.key==='Escape'){if(view==='month')setView('year');else if(foc&&!fsMode)exitFocus()}
   if(inSel)return;
   if(e.key==='f'||e.key==='F'){foc?exitFocus():enterFocus()}
   if(e.key==='c'||e.key==='C'){foc?exitFocus():enterOnly()}
-});
+}
+document.addEventListener('keydown',onKey);
+/* 小窓: 「ドキュメント ピクチャ イン ピクチャ」で、小さな窓(常に手前)にカレンダーだけを表示する。
+   アプリの窓より、ずっと小さくできる。窓を閉じる(または「元に戻す」)と、カレンダーは元のページに戻る */
+if(window.documentPictureInPicture)$('sw').style.display='';
+function openSmall(){
+  if(smallWin){try{smallWin.focus()}catch(e){}return}
+  if(!window.documentPictureInPicture)return;
+  window.documentPictureInPicture.requestWindow({width:400,height:300}).then(attachSmall).catch(function(){$('stat').textContent='小窓を開けませんでした'});
+}
+function attachSmall(w){
+  var d=w.document;
+  d.title='マルニ カレンダー'; d.documentElement.lang='ja';
+  [].forEach.call(document.querySelectorAll('style,link[rel=stylesheet]'),function(n){d.head.appendChild(n.cloneNode(true))});
+  holder=[].slice.call(document.body.children).filter(function(e){return e.tagName!=='SCRIPT'});
+  var ph=document.createElement('div'); ph.id='sph'; ph.style.cssText='padding:40px 16px;text-align:center;font-size:16px;color:#555';
+  ph.textContent='カレンダーは、小窓で表示しています。小窓を閉じると、ここに戻ります。'; document.body.insertBefore(ph,document.body.firstChild);
+  holder.forEach(function(e){d.body.appendChild(e)});
+  d.body.className='focus';
+  DOC=d; WIN=w; smallWin=w; fsMode=false;
+  w.addEventListener('resize',refresh); d.addEventListener('keydown',onKey); w.addEventListener('pagehide',restoreSmall);
+  setTimeout(refresh,50);
+}
+function restoreSmall(){
+  if(!smallWin)return;
+  holder.forEach(function(e){document.body.appendChild(e)});
+  var ph=document.getElementById('sph'); if(ph&&ph.parentNode)ph.parentNode.removeChild(ph);
+  DOC=document; WIN=window; smallWin=null; document.body.classList.remove('focus','compact'); remember(false); setTimeout(refresh,50);
+}
+$('sw').onclick=openSmall;
 $('rf').onclick=function(){$('stat').textContent='確認しています…';poll()};
 $('pr').onclick=function(){window.print()};
 document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
