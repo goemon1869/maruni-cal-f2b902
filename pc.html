@@ -68,6 +68,16 @@ body.compact #fl{position:fixed;top:2px;right:3px;padding:0;opacity:.55}
 body.compact #fl:hover,body.compact #fl:focus-within{opacity:1}
 body.compact #fl select,body.compact #fl .vb{display:none}
 body.compact #fx{font-size:10px;padding:1px 6px;border-radius:6px;line-height:1.3}
+body.small #fm{display:inline-block!important}
+body.compact #fm{font-size:10px;padding:1px 6px;border-radius:6px;line-height:1.3}
+body.compact #fl{gap:4px}
+#bar{display:none}
+body.collapsed{padding:0!important;overflow:hidden}
+body.collapsed>*{display:none!important}
+body.collapsed>#bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;height:100%;padding:0 8px;font-size:15px;white-space:nowrap}
+#bar b{font-size:1.15em}
+#bar .r{color:var(--red);font-weight:bold}
+#bar button{font-size:12px;padding:3px 9px}
 body.compact .mnav{gap:.6em;padding:0}
 body.compact .mnav button{padding:0 .6em}
 @media (max-height:520px){footer .pdfl,footer .spl,footer>span:first-child{display:none}}
@@ -77,12 +87,13 @@ body.compact .mnav button{padding:0 .6em}
  body{height:190mm;overflow:visible;padding:0}
 }
 </style></head><body class="cloud">
+<div id="bar" class="noprint"><span id="bd"></span><span id="bs"></span><button id="bx">広げる</button></div>
 <header>
   <div class="hl noprint"><select id="ysel"></select><div class="vb"><button id="by" class="on">年間</button><button id="bm">月</button></div></div>
   <div class="title"><span id="title">&nbsp;</span></div>
   <div class="hr noprint"><div class="sum" id="sum"></div><button id="sw" style="display:none">小窓</button><button id="fo">カレンダーのみ</button><button id="fs">全画面</button><button id="pr">印刷</button></div>
 </header>
-<div id="fl" class="noprint"><select id="fy"></select><div class="vb"><button id="fby">年間</button><button id="fbm">月</button></div><button id="fx">元に戻す</button></div>
+<div id="fl" class="noprint"><select id="fy"></select><div class="vb"><button id="fby">年間</button><button id="fbm">月</button></div><button id="fm" style="display:none">折りたたむ</button><button id="fx">元に戻す</button></div>
 <main id="main"></main>
 <footer>
   <span><span class="r">赤い日</span> = 休日 / 黒い日 = 稼働日 / 青緑の丸 = 今日</span>
@@ -241,9 +252,9 @@ function attachSmall(w){
   [].forEach.call(document.querySelectorAll('style,link[rel=stylesheet]'),function(n){d.head.appendChild(n.cloneNode(true))});
   holder=[].slice.call(document.body.children).filter(function(e){return e.tagName!=='SCRIPT'});
   var ph=document.createElement('div'); ph.id='sph'; ph.style.cssText='padding:40px 16px;text-align:center;font-size:16px;color:#555';
-  ph.textContent='カレンダーは、小窓で表示しています。小窓を閉じると、ここに戻ります。'; document.body.insertBefore(ph,document.body.firstChild);
+  ph.textContent='カレンダーは、小窓で表示しています。小窓を閉じると、ここに戻ります。(この窓を最小化しても、小窓は残ります)'; document.body.insertBefore(ph,document.body.firstChild);
   holder.forEach(function(e){d.body.appendChild(e)});
-  d.body.className='focus';
+  d.body.className='focus small';
   DOC=d; WIN=w; smallWin=w; fsMode=false;
   w.addEventListener('resize',refresh); d.addEventListener('keydown',onKey); w.addEventListener('pagehide',restoreSmall);
   setTimeout(refresh,50);
@@ -254,6 +265,26 @@ function restoreSmall(){
   var ph=document.getElementById('sph'); if(ph&&ph.parentNode)ph.parentNode.removeChild(ph);
   DOC=document; WIN=window; smallWin=null; document.body.classList.remove('focus','compact'); remember(false); setTimeout(refresh,50);
 }
+var prevSize=null;
+function updateBar(){
+  var y=String(T.getFullYear()), hs=S&&S.years[y]?new Set(S.years[y].holidays):null, W_='日月火水木金土'.charAt(T.getDay());
+  $('bd').innerHTML='<b>'+(T.getMonth()+1)+'月'+T.getDate()+'日('+W_+')</b>';
+  $('bs').innerHTML=hs?(hs.has(TK)?'<span class="r">休日</span>':'稼働日'):'';
+}
+/* 小窓の「最小化」: 窓を細い帯(今日の日付だけ)に折りたたむ。「広げる」で元の大きさに戻る */
+function collapseSmall(){
+  if(!smallWin)return;
+  prevSize=[smallWin.outerWidth||smallWin.innerWidth, smallWin.outerHeight||smallWin.innerHeight];
+  updateBar(); DOC.body.classList.add('collapsed');
+  try{smallWin.resizeTo(250,56)}catch(e){}
+}
+function expandSmall(){
+  if(!smallWin)return;
+  DOC.body.classList.remove('collapsed');
+  if(prevSize){try{smallWin.resizeTo(prevSize[0],prevSize[1])}catch(e){}}
+  setTimeout(refresh,80);
+}
+$('fm').onclick=collapseSmall; $('bx').onclick=expandSmall;
 $('sw').onclick=openSmall;
 $('rf').onclick=function(){$('stat').textContent='確認しています…';poll()};
 $('pr').onclick=function(){window.print()};
