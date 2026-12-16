@@ -16,7 +16,7 @@ body{font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;color:var(--
  display:flex;flex-direction:column;padding:8px 10px 6px;overflow:hidden}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;flex:0 0 auto;padding-bottom:6px}
 .title{flex:1 1 auto;text-align:center;order:2;min-width:0}
-.title span{display:inline-block;color:var(--teal);font:italic bold var(--fs) Helvetica,Arial,sans-serif;border-bottom:2px solid var(--teal);padding:0 4px 1px}
+.title span{white-space:nowrap;display:inline-block;color:var(--teal);font:italic bold var(--fs) Helvetica,Arial,sans-serif;border-bottom:2px solid var(--teal);padding:0 4px 1px}
 .hl{order:1;display:flex;gap:6px;align-items:center}
 .hr{order:3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
 .sum{font-size:13px;white-space:nowrap}
@@ -62,22 +62,22 @@ body.focus .title{flex:1 1 100%;text-align:center}
 body.focus #fl{display:flex}
 body.focus .mcnt,body.focus .mh .c{display:none}
 body.compact{padding:2px 3px}
-body.compact header{padding:0 var(--flw,0px);padding-bottom:1px}
+body.compact header{padding:0 0 1px}
 body.compact .title span{font-size:calc(var(--fs)*.92)}
-body.compact #fl{position:fixed;top:2px;right:3px;padding:0;opacity:.55}
-body.compact #fl:hover,body.compact #fl:focus-within{opacity:1}
-body.compact #fl select,body.compact #fl .vb{display:none}
-body.compact #fx{font-size:10px;padding:1px 6px;border-radius:6px;line-height:1.3}
+body.compact #fl{display:none!important}
+.ib{display:none;width:22px;height:22px;padding:0;align-items:center;justify-content:center;border-radius:6px;line-height:1;color:#555}
+body.compact .mnav .ib{display:inline-flex;padding:0;width:24px;height:24px;flex:none}
+.ib svg{flex:none;width:14px;height:14px}
+body:not(.small) #cfm{display:none!important}
 body.small #fm{display:inline-block!important}
-body.compact #fm{font-size:10px;padding:1px 6px;border-radius:6px;line-height:1.3}
-body.compact #fl{gap:4px}
 #bar{display:none}
 body.collapsed{padding:0!important;overflow:hidden}
 body.collapsed>*{display:none!important}
-body.collapsed>#bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;height:100%;padding:0 8px;font-size:15px;white-space:nowrap}
+body.collapsed>#bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;height:100%;padding:0 8px;font-size:14px;white-space:nowrap}
+body.collapsed #bx{display:inline-flex}
 #bar b{font-size:1.15em}
 #bar .r{color:var(--red);font-weight:bold}
-#bar button{font-size:12px;padding:3px 9px}
+
 body.compact .mnav{gap:.6em;padding:0}
 body.compact .mnav button{padding:0 .6em}
 @media (max-height:520px){footer .pdfl,footer .spl,footer>span:first-child{display:none}}
@@ -87,7 +87,7 @@ body.compact .mnav button{padding:0 .6em}
  body{height:190mm;overflow:visible;padding:0}
 }
 </style></head><body class="cloud">
-<div id="bar" class="noprint"><span id="bd"></span><span id="bs"></span><button id="bx">広げる</button></div>
+<div id="bar" class="noprint"><span id="bd"></span><span id="bs"></span><button id="bx" class="ib" title="元の大きさに戻す" aria-label="元の大きさに戻す"></button></div>
 <header>
   <div class="hl noprint"><select id="ysel"></select><div class="vb"><button id="by" class="on">年間</button><button id="bm">月</button></div></div>
   <div class="title"><span id="title">&nbsp;</span></div>
@@ -106,6 +106,8 @@ body.compact .mnav button{padding:0 .6em}
 <script>
 var WK='日月火水木金土', S=null, Y=null, userY=false, view='year', M=1;
 var DOC=document, WIN=window, smallWin=null, holder=[];
+var ICON_MIN='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="11" width="10" height="2" rx="1" fill="currentColor"/></svg>';
+var ICON_RES='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.5 5.5v-2h7v7h-2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3.5" y="5.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
 function $(i){return DOC.getElementById(i)}
 function pad(n){return (n<10?'0':'')+n}
 function key(y,m,d){return y+'-'+pad(m)+'-'+pad(d)}
@@ -156,20 +158,24 @@ function render(){
     for(var m=1;m<=12;m++) h+='<div class="mon" data-m="'+m+'"><div class="mh"><span class="n">'+m+'<i>月</i></span><span class="c">稼働 '+per[m][0]+'日 / 休日 '+per[m][1]+'日</span></div>'+monthTable(Y,m,hs)+'</div>';
     main.innerHTML=h;
   } else {
-    h='<div class="mnav"><button id="pv">◀</button><span class="mt">'+M+'<i>月</i></span><button id="nx">▶</button></div>'
+    h='<div class="mnav"><button class="ib" id="cfm" title="折りたたむ" aria-label="折りたたむ">'+ICON_MIN+'</button><button id="pv">◀</button><span class="mt">'+M+'<i>月</i></span><button id="nx">▶</button><button class="ib" id="cfx" title="元に戻す" aria-label="元に戻す">'+ICON_RES+'</button></div>'
      +'<div class="mcnt">'+M+'月:稼働日 <b>'+per[M][0]+'</b>日 / 休日 <b class="r">'+per[M][1]+'</b>日</div>'
      +'<div class="mon big">'+monthTable(Y,M,hs)+'</div>';
-    main.innerHTML=h; $('pv').onclick=function(){go(-1)}; $('nx').onclick=function(){go(1)};
+    main.innerHTML=h; $('pv').onclick=function(){go(-1)}; $('nx').onclick=function(){go(1)}; $('cfm').onclick=collapseSmall; $('cfx').onclick=exitFocus;
   }
   $('sum').innerHTML=Y+'年 年間:稼働日 <b>'+tw+'</b>日 / 休日 <b class="r">'+th+'</b>日';
   document.title=(S.years[Y].title||'マルニ カレンダー');
   $('pa').href='calendar-'+Y+'.pdf'; $('ph').href='calendar-'+Y+'-half.pdf'; $('pw').href='calendar-'+Y+'-wide.pdf';
   fit();
 }
+function fitTitle(){
+  var tt=$('title'), box=tt.parentNode; tt.style.fontSize='';
+  var avail=box.clientWidth-6, fs=parseFloat(getComputedStyle(tt).fontSize)||15, lim=DOC.body.classList.contains('focus')?7:10;
+  while(tt.getBoundingClientRect().width>avail&&fs>lim){fs-=0.5;tt.style.fontSize=fs+'px'}
+}
 function fit(){
   if(!S)return;
   var root=DOC.documentElement.style;
-  root.setProperty('--flw',DOC.body.classList.contains('compact')?($('fl').offsetWidth+8)+'px':'0px');
   var main=$('main'), aw=main.clientWidth, ah=main.clientHeight;
   var base=Math.max(10,Math.min(16,Math.min(aw/60,ah/36)));
   root.setProperty('--fs',Math.max(12,base+3)+'px'); root.setProperty('--fc',Math.max(9,base-2)+'px');
@@ -190,6 +196,7 @@ function fit(){
       root.setProperty('--fd',Math.max(8,Math.min(cw*0.56,ch*0.72)).toFixed(1)+'px'); root.setProperty('--fw',Math.max(7,Math.min(cw*0.2,ch*0.5)).toFixed(1)+'px'); root.setProperty('--fm',Math.max(12,Math.min(cw*0.5,ch*1.1,44)).toFixed(1)+'px');
     }
   }
+  fitTitle();
 }
 window.addEventListener('resize',refresh);
 function poll(){
@@ -274,17 +281,19 @@ function updateBar(){
 /* 小窓の「最小化」: 窓を細い帯(今日の日付だけ)に折りたたむ。「広げる」で元の大きさに戻る */
 function collapseSmall(){
   if(!smallWin)return;
-  prevSize=[smallWin.outerWidth||smallWin.innerWidth, smallWin.outerHeight||smallWin.innerHeight];
+  prevSize=[smallWin.outerWidth||smallWin.innerWidth, smallWin.outerHeight||smallWin.innerHeight, smallWin.screenX||0, smallWin.screenY||0];
   updateBar(); DOC.body.classList.add('collapsed');
-  try{smallWin.resizeTo(250,56)}catch(e){}
+  var bw=214, bh=44, sc=window.screen||{}, L=sc.availLeft||0, T0=sc.availTop||0, AW=sc.availWidth||0, AH=sc.availHeight||0;
+  try{smallWin.resizeTo(bw,bh)}catch(e){}
+  if(AW&&AH){try{smallWin.moveTo(L+AW-bw-8, T0+AH-bh-6)}catch(e){}}      // 画面の右下、タスクバーのすぐ上に寄せる
 }
 function expandSmall(){
   if(!smallWin)return;
   DOC.body.classList.remove('collapsed');
-  if(prevSize){try{smallWin.resizeTo(prevSize[0],prevSize[1])}catch(e){}}
+  if(prevSize){try{smallWin.resizeTo(prevSize[0],prevSize[1])}catch(e){} try{smallWin.moveTo(prevSize[2],prevSize[3])}catch(e){}}
   setTimeout(refresh,80);
 }
-$('fm').onclick=collapseSmall; $('bx').onclick=expandSmall;
+$('fm').onclick=collapseSmall; $('bx').onclick=expandSmall; $('bx').innerHTML=ICON_RES;
 $('sw').onclick=openSmall;
 $('rf').onclick=function(){$('stat').textContent='確認しています…';poll()};
 $('pr').onclick=function(){window.print()};
